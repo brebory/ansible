@@ -162,6 +162,10 @@ if [[ "$RUN_GODOT" -eq 1 ]]; then
       echo "ERROR: GUT test runner exited with code $GUT_RC." >&2
       exit 1
     fi
+    if grep -Eq -- "SCRIPT ERROR:|ERROR: Failed to load script|Ignoring script .* because it does not extend GutTest" "$GUT_LOG"; then
+      echo "ERROR: GUT output reported a script load/parse error or ignored test script." >&2
+      exit 1
+    fi
     if ! grep -q -- "---- All tests passed! ----" "$GUT_LOG"; then
       echo "ERROR: GUT output did not report '---- All tests passed! ----'." >&2
       exit 1

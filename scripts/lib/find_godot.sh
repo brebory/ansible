@@ -63,8 +63,7 @@ find_godot_bin() {
 
   for c in \
     "$(command -v godot 2>/dev/null || true)" \
-    "$(command -v godot4 2>/dev/null || true)" \
-    "$HOME/.local/bin/godot"
+    "$(command -v godot4 2>/dev/null || true)"
   do
     if [[ -n "$c" && -f "$c" && -x "$c" ]]; then
       printf '%s\n' "$c"
@@ -72,18 +71,33 @@ find_godot_bin() {
     fi
   done
 
+  if [[ -n "${HOME:-}" ]]; then
+    c="$HOME/.local/bin/godot"
+    if [[ -f "$c" && -x "$c" ]]; then
+      printf '%s\n' "$c"
+      return 0
+    fi
+  fi
+
   case "$(uname -s)" in
     Darwin*)
       for c in \
         "/Applications/Godot.app/Contents/MacOS/Godot" \
-        "/Applications/Godot_4.app/Contents/MacOS/Godot" \
-        "$HOME/Applications/Godot.app/Contents/MacOS/Godot"
+        "/Applications/Godot_4.app/Contents/MacOS/Godot"
       do
         if [[ -f "$c" && -x "$c" ]]; then
           printf '%s\n' "$c"
           return 0
         fi
       done
+
+      if [[ -n "${HOME:-}" ]]; then
+        c="$HOME/Applications/Godot.app/Contents/MacOS/Godot"
+        if [[ -f "$c" && -x "$c" ]]; then
+          printf '%s\n' "$c"
+          return 0
+        fi
+      fi
       ;;
     MINGW*|MSYS*|CYGWIN*)
       localappdata_posix=""
@@ -93,14 +107,22 @@ find_godot_bin() {
 
       for c in \
         "/c/Program Files/Godot/"Godot*_console.exe \
-        "/c/Program Files (x86)/Godot/"Godot*_console.exe \
-        "$HOME/Godot/"Godot*_console.exe
+        "/c/Program Files (x86)/Godot/"Godot*_console.exe
       do
         if [[ -f "$c" && -x "$c" ]]; then
           printf '%s\n' "$c"
           return 0
         fi
       done
+
+      if [[ -n "${HOME:-}" ]]; then
+        for c in "$HOME/Godot/"Godot*_console.exe; do
+          if [[ -f "$c" && -x "$c" ]]; then
+            printf '%s\n' "$c"
+            return 0
+          fi
+        done
+      fi
 
       if [[ -n "$localappdata_posix" ]]; then
         for c in \
@@ -116,14 +138,22 @@ find_godot_bin() {
 
       for c in \
         "/c/Program Files/Godot/"Godot*.exe \
-        "/c/Program Files (x86)/Godot/"Godot*.exe \
-        "$HOME/Godot/"Godot*.exe
+        "/c/Program Files (x86)/Godot/"Godot*.exe
       do
         if [[ -f "$c" && -x "$c" ]]; then
           printf '%s\n' "$c"
           return 0
         fi
       done
+
+      if [[ -n "${HOME:-}" ]]; then
+        for c in "$HOME/Godot/"Godot*.exe; do
+          if [[ -f "$c" && -x "$c" ]]; then
+            printf '%s\n' "$c"
+            return 0
+          fi
+        done
+      fi
 
       if [[ -n "$localappdata_posix" ]]; then
         for c in "$localappdata_posix/Programs/Godot/"Godot*.exe; do

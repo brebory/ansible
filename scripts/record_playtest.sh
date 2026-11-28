@@ -19,11 +19,20 @@ DURATION=20
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --mode) MODE="$2"; shift 2 ;;
-    --out-dir) OUT_DIR="$2"; shift 2 ;;
-    --fps) FPS="$2"; shift 2 ;;
-    --max-frames) MAX_FRAMES="$2"; shift 2 ;;
-    --duration) DURATION="$2"; shift 2 ;;
+    --mode|--out-dir|--fps|--max-frames|--duration)
+      if [[ $# -lt 2 ]]; then
+        echo "ERROR: $1 requires a value." >&2
+        exit 1
+      fi
+      case "$1" in
+        --mode) MODE="$2" ;;
+        --out-dir) OUT_DIR="$2" ;;
+        --fps) FPS="$2" ;;
+        --max-frames) MAX_FRAMES="$2" ;;
+        --duration) DURATION="$2" ;;
+      esac
+      shift 2
+      ;;
     *) echo "Unknown arg: $1" >&2; exit 1 ;;
   esac
 done
