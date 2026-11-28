@@ -29,8 +29,21 @@ bash scripts/record_playtest.sh --mode movie --fps 20 --max-frames 520
 ```
 
 ### Live Display / Xvfb Capture (For Live `godot-mcp-runtime` Sessions)
-Captures a real-time Xvfb display stream via `ffmpeg -f x11grab`:
+Captures a real-time Xvfb display stream via `ffmpeg -f x11grab` (Linux only):
 
 ```bash
 bash scripts/record_playtest.sh --mode x11grab --duration 20 --fps 24
 ```
+
+## 3. Windows Local Ergonomics & GUT Headless Tests
+
+- **Running tests on Windows**:
+  - Git Bash: `bash scripts/test.sh --godot-only --strict`
+  - PowerShell: `powershell -File scripts/test.ps1 --godot-only --strict`
+  - `scripts/lib/find_godot.sh` automatically discovers `Godot*_console.exe` under `C:\Program Files\Godot\`, `GODOT_BIN`, or `GODOT_PATH`.
+- **GUT v9.5.0 headless suite**:
+  - Configured in [`client/.gutconfig.json`](../client/.gutconfig.json) with [`client/tests/gut_post_run.gd`](../client/tests/gut_post_run.gd) enforcing non-zero exit when 0 tests run or any test fails.
+- **`godot-mcp-runtime` on Windows**:
+  - `godot-mcp-runtime` reads `GODOT_PATH` (not `GODOT_BIN`) and only auto-probes `C:\Program Files\Godot\Godot.exe` when `godot` is not on `PATH`. Set `GODOT_PATH` to the GUI executable (for example `C:\Program Files\Godot\Godot_v4.5.1-stable_win64.exe`).
+  - In PowerShell, invoke `npx.cmd` (or run `npx` inside Git Bash) if `npx.ps1` is blocked by ExecutionPolicy.
+

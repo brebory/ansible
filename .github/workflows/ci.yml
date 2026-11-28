@@ -1,0 +1,186 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: 4.5.1-stable
+
+jobs:
+  changes:
+    name: Detect Changes
+    runs-on: ubuntu-latest
+    outputs:
+      client: ${{ steps.filter.outputs.client }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            client:
+              - 'client/**'
+              - 'scripts/record_playtest.sh'
+
+  rust-and-wasm:
+    name: Rust & WASM
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: sim-core
+
+      - name: Check formatting
+        run: cargo fmt --manifest-path sim-core/Cargo.toml --all -- --check
+
+      - name: Run Clippy
+        run: cargo clippy --manifest-path sim-core/Cargo.toml --all-targets -- -D warnings
+
+      - name: Run Rust unit tests
+        run: cargo test --manifest-path sim-core/Cargo.toml
+
+      - name: Build sim_core.wasm
+        run: |
+          bash scripts/build_wasm.sh
+          test -s server/assets/sim_core.wasm
+          git diff --exit-code
+
+      - name: Upload WASM artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sim-core-wasm
+          path: server/assets/sim_core.wasm
+          retention-days: 7
+
+  go-bridge:
+    name: Go Bridge
+    needs: rust-and-wasm
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+
+      - name: Download WASM artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: sim-core-wasm
+          path: server/assets
+
+      - name: Run go vet and Go tests
+        run: |
+          cd server
+          go vet ./...
+          go test -v ./...
+
+  godot-tests:
+    name: Godot Headless Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify strict mode fails loudly without Godot
+        run: |
+          if PATH=/usr/bin:/bin HOME=/nonexistent bash scripts/test.sh --godot-only --strict; then
+            echo "ERROR: Expected strict mode to fail when Godot is missing." >&2
+            exit 1
+          fi
+          if GODOT_BIN=/nonexistent/godot bash scripts/test.sh --godot-only --strict; then
+            echo "ERROR: Expected explicit invalid GODOT_BIN to fail." >&2
+            exit 1
+          fi
+
+      - name: Cache Godot binary
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/godot
+          key: godot-${{ runner.os }}-${{ env.GODOT_VERSION }}
+
+      - name: Install Godot ${{ env.GODOT_VERSION }}
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.local/godot
+          curl -fsSL -o /tmp/godot.zip "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q -o /tmp/godot.zip -d ~/.local/godot
+          rm -f /tmp/godot.zip
+          chmod +x ~/.local/godot/Godot_v${GODOT_VERSION}_linux.x86_64
+
+      - name: Expose Godot on PATH
+        run: |
+          mkdir -p ~/.local/bin
+          ln -sf ~/.local/godot/Godot_v${GODOT_VERSION}_linux.x86_64 ~/.local/bin/godot
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Run Godot GUT headless tests
+        run: bash scripts/test.sh --godot-only --strict
+
+  playtest-capture:
+    name: Playtest Capture
+    needs: [changes, godot-tests]
+    if: needs.changes.outputs.client == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Xvfb, ffmpeg, and Mesa software GL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            xvfb ffmpeg libgl1-mesa-dri libglx-mesa0 libegl1 \
+            libxcursor1 libxinerama1 libxrandr2 libxi6 libfontconfig1
+
+      - name: Restore cached Godot binary
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/godot
+          key: godot-${{ runner.os }}-${{ env.GODOT_VERSION }}
+
+      - name: Install Godot ${{ env.GODOT_VERSION }} (fallback)
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.local/godot
+          curl -fsSL -o /tmp/godot.zip "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q -o /tmp/godot.zip -d ~/.local/godot
+          rm -f /tmp/godot.zip
+          chmod +x ~/.local/godot/Godot_v${GODOT_VERSION}_linux.x86_64
+
+      - name: Record MovieWriter playtest capture
+        run: |
+          GODOT_BIN="$HOME/.local/godot/Godot_v${GODOT_VERSION}_linux.x86_64" \
+            bash scripts/record_playtest.sh --mode movie --fps 20 --max-frames 360 --out-dir playtest-captures
+
+      - name: Verify non-empty capture artifacts
+        run: |
+          shopt -s nullglob
+          mp4s=(playtest-captures/*.mp4)
+          gifs=(playtest-captures/*.gif)
+          pngs=(playtest-captures/keyframes_*/frame_*.png)
+          test "${#mp4s[@]}" -ge 1 && test -s "${mp4s[0]}"
+          test "${#gifs[@]}" -ge 1 && test -s "${gifs[0]}"
+          test "${#pngs[@]}" -ge 1 && test -s "${pngs[0]}"
+
+      - name: Upload playtest captures
+        uses: actions/upload-artifact@v4
+        with:
+          name: playtest-captures
+          path: playtest-captures/
+          retention-days: 14
