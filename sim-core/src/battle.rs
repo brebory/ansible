@@ -2,7 +2,11 @@ use crate::types::*;
 
 /// Deterministic xorshift64 PRNG so Nakama WASM and local runs produce identical rolls.
 pub fn next_rng(state: &mut u64) -> u64 {
-    let mut x = if *state == 0 { 0x9E37_79B9_7F4A_7C15 } else { *state };
+    let mut x = if *state == 0 {
+        0x9E37_79B9_7F4A_7C15
+    } else {
+        *state
+    };
     x ^= x << 13;
     x ^= x >> 7;
     x ^= x << 17;
@@ -54,7 +58,8 @@ pub fn create_default_battle(battle_id: String, seed: u64) -> BattleState {
                 SkillDef {
                     id: "fan_hammer".into(),
                     name: "Fan the Hammer".into(),
-                    description: "Sweeps neon-hot rounds across every outlaw in the line-up.".into(),
+                    description: "Sweeps neon-hot rounds across every outlaw in the line-up."
+                        .into(),
                     ap_cost: 2,
                     base_power: 18,
                     target_mode: TargetMode::AllEnemies,
@@ -67,7 +72,8 @@ pub fn create_default_battle(battle_id: String, seed: u64) -> BattleState {
                 SkillDef {
                     id: "deadeye_mark".into(),
                     name: "Bounty Mark".into(),
-                    description: "Locks a holo-bounty tag onto a foe (+35% incoming damage).".into(),
+                    description: "Locks a holo-bounty tag onto a foe (+35% incoming damage)."
+                        .into(),
                     ap_cost: 1,
                     base_power: 14,
                     target_mode: TargetMode::SingleEnemy,
@@ -126,7 +132,8 @@ pub fn create_default_battle(battle_id: String, seed: u64) -> BattleState {
                 SkillDef {
                     id: "rail_buckshot".into(),
                     name: "Canyon Breaker".into(),
-                    description: "Concussive rail-charge blast scorching an enemy with plasma burn.".into(),
+                    description:
+                        "Concussive rail-charge blast scorching an enemy with plasma burn.".into(),
                     ap_cost: 2,
                     base_power: 34,
                     target_mode: TargetMode::SingleEnemy,
@@ -211,7 +218,9 @@ pub fn create_default_battle(battle_id: String, seed: u64) -> BattleState {
                 SkillDef {
                     id: "solar_flare".into(),
                     name: "Neon Flare".into(),
-                    description: "Ignites the dust lane with an orbital plasma surge hitting all foes.".into(),
+                    description:
+                        "Ignites the dust lane with an orbital plasma surge hitting all foes."
+                            .into(),
                     ap_cost: 2,
                     base_power: 22,
                     target_mode: TargetMode::AllEnemies,
@@ -300,21 +309,19 @@ pub fn create_default_battle(battle_id: String, seed: u64) -> BattleState {
             speed: 11,
             alive: true,
             statuses: vec![],
-            skills: vec![
-                SkillDef {
-                    id: "arc_chomp".into(),
-                    name: "Plasma Maul".into(),
-                    description: "Leaping thermal jaw strike.".into(),
-                    ap_cost: 0,
-                    base_power: 19,
-                    target_mode: TargetMode::SingleEnemy,
-                    is_heal: false,
-                    apply_status: Some(StatusKind::Burn),
-                    status_turns: 2,
-                    status_potency: 6,
-                    crit_bonus_pct: 5,
-                },
-            ],
+            skills: vec![SkillDef {
+                id: "arc_chomp".into(),
+                name: "Plasma Maul".into(),
+                description: "Leaping thermal jaw strike.".into(),
+                ap_cost: 0,
+                base_power: 19,
+                target_mode: TargetMode::SingleEnemy,
+                is_heal: false,
+                apply_status: Some(StatusKind::Burn),
+                status_turns: 2,
+                status_potency: 6,
+                crit_bonus_pct: 5,
+            }],
         },
         Combatant {
             id: "enemy_baron".into(),
@@ -350,7 +357,8 @@ pub fn create_default_battle(battle_id: String, seed: u64) -> BattleState {
                 SkillDef {
                     id: "dust_barrage".into(),
                     name: "Cinder Barrage".into(),
-                    description: "Blasts the entire drifter line-up with scorching shrapnel.".into(),
+                    description: "Blasts the entire drifter line-up with scorching shrapnel."
+                        .into(),
                     ap_cost: 2,
                     base_power: 13,
                     target_mode: TargetMode::AllEnemies,
@@ -384,7 +392,10 @@ pub fn create_default_battle(battle_id: String, seed: u64) -> BattleState {
 }
 
 pub fn active_combatant_id(state: &BattleState) -> Option<&str> {
-    state.turn_order.get(state.current_turn_idx).map(|s| s.as_str())
+    state
+        .turn_order
+        .get(state.current_turn_idx)
+        .map(|s| s.as_str())
 }
 
 fn find_idx(state: &BattleState, id: &str) -> Option<usize> {
@@ -392,7 +403,9 @@ fn find_idx(state: &BattleState, id: &str) -> Option<usize> {
 }
 
 fn has_status(c: &Combatant, kind: StatusKind) -> bool {
-    c.statuses.iter().any(|s| s.kind == kind && s.turns_remaining > 0)
+    c.statuses
+        .iter()
+        .any(|s| s.kind == kind && s.turns_remaining > 0)
 }
 
 fn apply_or_refresh_status(c: &mut Combatant, kind: StatusKind, turns: u8, potency: i32) {
@@ -489,7 +502,10 @@ fn pick_enemy_ai_action(state: &mut BattleState, actor_idx: usize) -> BattleActi
         .collect();
 
     // Target Marked drifter if present, else deterministic pick weighted toward lowest HP
-    let target_id = if let Some(marked) = living_players.iter().find(|p| has_status(p, StatusKind::Marked)) {
+    let target_id = if let Some(marked) = living_players
+        .iter()
+        .find(|p| has_status(p, StatusKind::Marked))
+    {
         Some(marked.id.clone())
     } else if !living_players.is_empty() {
         let pick = rng_range(&mut state.rng_state, living_players.len() as u64) as usize;
@@ -633,7 +649,10 @@ pub fn step_battle(mut req: BattleStepRequest) -> BattleStepResponse {
         None => {
             return BattleStepResponse {
                 ok: false,
-                error: Some(format!("Unknown skill '{}' for {}", action.skill_id, current_id)),
+                error: Some(format!(
+                    "Unknown skill '{}' for {}",
+                    action.skill_id, current_id
+                )),
                 state: req.state,
                 events,
             }
@@ -673,7 +692,12 @@ pub fn step_battle(mut req: BattleStepRequest) -> BattleStepResponse {
                 };
             };
             match find_idx(state, tid) {
-                Some(i) if state.combatants[i].alive && state.combatants[i].faction != actor_faction => vec![i],
+                Some(i)
+                    if state.combatants[i].alive
+                        && state.combatants[i].faction != actor_faction =>
+                {
+                    vec![i]
+                }
                 _ => {
                     return BattleStepResponse {
                         ok: false,
@@ -687,7 +711,12 @@ pub fn step_battle(mut req: BattleStepRequest) -> BattleStepResponse {
         TargetMode::SingleAlly => {
             let tid = action.target_id.as_deref().unwrap_or(&current_id);
             match find_idx(state, tid) {
-                Some(i) if state.combatants[i].alive && state.combatants[i].faction == actor_faction => vec![i],
+                Some(i)
+                    if state.combatants[i].alive
+                        && state.combatants[i].faction == actor_faction =>
+                {
+                    vec![i]
+                }
                 _ => {
                     return BattleStepResponse {
                         ok: false,
