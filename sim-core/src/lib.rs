@@ -61,7 +61,8 @@ pub unsafe extern "C" fn wasm_battle_new(ptr: *const u8, len: usize) -> u64 {
     {
         Ok(inp) => {
             let state = create_default_battle(inp.battle_id, inp.seed);
-            serde_json::to_vec(&state).unwrap_or_else(|e| format!("{{\"error\":\"{e}\"}}").into_bytes())
+            serde_json::to_vec(&state)
+                .unwrap_or_else(|e| format!("{{\"error\":\"{e}\"}}").into_bytes())
         }
         Err(err) => format!("{{\"error\":\"{err}\"}}").into_bytes(),
     };
@@ -79,7 +80,8 @@ pub unsafe extern "C" fn wasm_battle_step(ptr: *const u8, len: usize) -> u64 {
     {
         Ok(req) => {
             let resp = step_battle(req);
-            serde_json::to_vec(&resp).unwrap_or_else(|e| format!("{{\"ok\":false,\"error\":\"{e}\"}}").into_bytes())
+            serde_json::to_vec(&resp)
+                .unwrap_or_else(|e| format!("{{\"ok\":false,\"error\":\"{e}\"}}").into_bytes())
         }
         Err(err) => format!("{{\"ok\":false,\"error\":\"{err}\"}}").into_bytes(),
     };
@@ -92,12 +94,14 @@ pub unsafe extern "C" fn wasm_battle_step(ptr: *const u8, len: usize) -> u64 {
 /// `ptr` must point to `len` valid readable bytes of UTF-8 JSON in WASM linear memory.
 #[no_mangle]
 pub unsafe extern "C" fn wasm_shared_squad_reward(ptr: *const u8, len: usize) -> u64 {
-    let json_out = match read_utf8(ptr, len)
-        .and_then(|s| serde_json::from_str::<SharedSquadRewardRequest>(&s).map_err(|e| e.to_string()))
-    {
+    let json_out = match read_utf8(ptr, len).and_then(|s| {
+        serde_json::from_str::<SharedSquadRewardRequest>(&s).map_err(|e| e.to_string())
+    }) {
         Ok(req) => {
             let resp = evaluate_shared_squad_reward(&req);
-            serde_json::to_vec(&resp).unwrap_or_else(|e| format!("{{\"allowed\":false,\"reason\":\"{e}\"}}").into_bytes())
+            serde_json::to_vec(&resp).unwrap_or_else(|e| {
+                format!("{{\"allowed\":false,\"reason\":\"{e}\"}}").into_bytes()
+            })
         }
         Err(err) => format!("{{\"allowed\":false,\"reason\":\"{err}\"}}").into_bytes(),
     };
@@ -137,7 +141,10 @@ mod tests {
             .iter()
             .find(|c| c.id == "enemy_deadeye")
             .unwrap();
-        assert!(deadeye.statuses.iter().any(|s| s.kind == StatusKind::Marked));
+        assert!(deadeye
+            .statuses
+            .iter()
+            .any(|s| s.kind == StatusKind::Marked));
 
         // Syl hits Marked Redline Kid with Holo-Lasso and receives Marked bonus
         let step2 = step_battle(BattleStepRequest {
@@ -150,7 +157,11 @@ mod tests {
         });
         assert!(step2.ok);
         let dmg_ev = step2.events.iter().find_map(|e| match e {
-            BattleEvent::DamageDealt { marked_bonus, amount, .. } => Some((*marked_bonus, *amount)),
+            BattleEvent::DamageDealt {
+                marked_bonus,
+                amount,
+                ..
+            } => Some((*marked_bonus, *amount)),
             _ => None,
         });
         assert!(dmg_ev.is_some());
@@ -167,7 +178,12 @@ mod tests {
                     break;
                 }
                 let active_id = state.turn_order[state.current_turn_idx].clone();
-                let actor = state.combatants.iter().find(|c| c.id == active_id).unwrap().clone();
+                let actor = state
+                    .combatants
+                    .iter()
+                    .find(|c| c.id == active_id)
+                    .unwrap()
+                    .clone();
                 let action = if actor.faction == Faction::Player {
                     let target = state
                         .combatants

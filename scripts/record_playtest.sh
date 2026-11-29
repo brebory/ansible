@@ -55,7 +55,19 @@ if ! command -v ffmpeg >/dev/null 2>&1; then
   exit 1
 fi
 
+if [[ -z "$OUT_DIR" ]]; then
+  echo "ERROR: --out-dir must not be empty." >&2
+  exit 1
+fi
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*)
+    if command -v cygpath >/dev/null 2>&1; then
+      OUT_DIR="$(cygpath -u "$OUT_DIR")"
+    fi
+    ;;
+esac
 mkdir -p "$OUT_DIR"
+OUT_DIR="$(cd "$OUT_DIR" && pwd)"
 STAMP="$(date +%Y%m%d_%H%M%S)"
 MP4_OUT="$OUT_DIR/ansible_battle_playtest_${STAMP}.mp4"
 GIF_OUT="$OUT_DIR/ansible_battle_playtest_${STAMP}.gif"
@@ -100,7 +112,7 @@ if [[ "$MODE" == "movie" ]]; then
   echo "    Godot: $GODOT_BIN"
 
   # Import assets first if .godot cache doesn't exist yet
-  if [[ ! -d "$ROOT_DIR/client/.godot" ]]; then
+  if [[ ! -f "$ROOT_DIR/client/.godot/global_script_class_cache.cfg" ]]; then
     "$GODOT_BIN" --headless --path "$CLIENT_PATH_FOR_GODOT" --import --quit
   fi
 
