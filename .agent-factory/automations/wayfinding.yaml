@@ -1,0 +1,32 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/snackpackgames/agent-factory/main/schemas/automation.schema.json
+apiVersion: agent-factory/v1
+kind: Automation
+metadata:
+  name: wayfinding
+  description: Advance one open, unblocked wayfinder grilling/prototype/research ticket per night
+
+enabled: true
+schedule: "0 1 * * *"
+environment: default
+
+runtime:
+  model: gemini-3.5-flash-lite
+  max_total_tokens: 400000
+  execution_timeout_seconds: 1200
+
+prompt:
+  template: home://prompts/wayfinding-routine.template.md
+  vars:
+    PROJECT_NAME: Ansible
+    REPO: snackpackgames/ansible
+    DEFAULT_BRANCH: master
+    WORKSPACE_DIR: /workspace/repo
+    CONTEXT_FILE: AGENTS.md
+    TEST_CMD: bash scripts/test.sh
+    EXTRA_RULES: |
+      ## Ansible-Specific Guardrails
+
+      - Read `GLOSSARY.md`, `docs/agents/domain.md`, `docs/agents/issue-tracker.md`, and `documentation/wayfinder/maps-index.md` for canonical terminology, issue-tracker conventions, and existing map structure.
+      - Never create nested git worktrees inside `/workspace/repo` (Godot recursively scans subdirectories).
+      - `bash scripts/test.sh` runs Rust (`fmt`, `clippy`, `cargo test`), WASM build (`scripts/build_wasm.sh`), Go (`go vet`, `go test`), and Godot headless GUT tests (automatically skipped without `--strict` if Godot 4.5+ is absent in the sandbox; scoped flags `--rust-only`, `--wasm-only`, `--go-only`, `--godot-only` are supported).
+      - If a `wayfinder:research` resolution establishes canonical game rules or architecture, check whether `documentation/wayfinder/resolutions/` and `documentation/wayfinder/maps-index.md` should also be updated via PR.

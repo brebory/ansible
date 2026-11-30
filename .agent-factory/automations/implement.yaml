@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/snackpackgames/agent-factory/main/schemas/automation.schema.json
+apiVersion: agent-factory/v1
+kind: Automation
+metadata:
+  name: implement
+  description: Implement the oldest unblocked ready-for-agent issue and open a PR
+
+# Paused until the first Wayfinder map is handed off with ready-for-agent issues.
+# Flip to `true` and merge to master to activate nightly implementation runs.
+enabled: false
+schedule: "0 2 * * *"
+environment: default
+
+runtime:
+  model: gemini-3.8-flash
+  max_total_tokens: 500000
+  execution_timeout_seconds: 1800
+
+prompt:
+  template: home://prompts/implement-routine.template.md
+  vars:
+    PROJECT_NAME: Ansible
+    REPO: snackpackgames/ansible
+    DEFAULT_BRANCH: master
+    WORKSPACE_DIR: /workspace/repo
+    CONTEXT_FILE: AGENTS.md
+    TEST_CMD: bash scripts/test.sh
+    EXTRA_RULES: |
+      ## Ansible-Specific Guardrails
+
+      - Read `GLOSSARY.md`, `docs/agents/domain.md`, `docs/agents/triage-labels.md`, `documentation/adr/0001-godot-nakama-rust-wasm-stack.md`, and relevant files under `documentation/wayfinder/resolutions/` before changing combat simulation, server RPCs, or Godot client architecture.
+      - Keep the `sim-core/` Rust simulation deterministic, pass `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings`, and verify the WASM + Go bridge (`bash scripts/build_wasm.sh` builds gitignored `server/assets/sim_core.wasm` for Go tests; keep tracked files clean for CI's `git diff --exit-code` check).
+      - Never create nested git worktrees inside `/workspace/repo` (Godot recursively scans subdirectories).
+      - `bash scripts/test.sh` runs Rust, WASM, Go, and Godot GUT headless tests (skipping Godot without `--strict` if Godot 4.5+ is absent in the sandbox). Include a concise summary, exact test output (explicitly noting if Godot headless tests could not run in the sandbox), and `Closes #<n>` in the PR body.
