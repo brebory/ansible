@@ -15,7 +15,7 @@ on:
         description: "Command to execute"
         type: choice
         default: plan
-        options: [validate, plan, apply, status, run]
+        options: [validate, plan, apply, status, run, doctor]
       automation:
         description: "Automation name (only when command=run)"
         type: string
