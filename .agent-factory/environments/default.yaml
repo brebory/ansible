@@ -19,9 +19,6 @@ sandbox:
     allowlist:
       - domain: api.github.com
         credential: github-ansible-pat
-      # Note: GitHub's Git HTTPS endpoint (github.com) rejects `Authorization: Bearer` with HTTP 401
-      # (even on public repos) and requires `Authorization: Basic base64("x-oauth-basic:<PAT>")`.
-      # Public clone/fetch works unauthenticated; attach a Basic-prefixed Gemini credential
-      # (e.g. `github-ansible-git`) here before enabling automations that run `git push`.
       - domain: github.com
+        credential: github-ansible-git
       - domain: "*"

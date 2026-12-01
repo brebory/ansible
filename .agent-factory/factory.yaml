@@ -24,4 +24,7 @@ templates:
 credentials:
   - id: github-ansible-pat
     type: bearer_token
-    description: Fine-grained GitHub PAT scoped to snackpackgames/ansible (Contents, Issues, Pull requests R/W)
+    description: Fine-grained GitHub PAT scoped to snackpackgames/ansible for api.github.com (Authorization Bearer)
+  - id: github-ansible-git
+    type: bearer_token
+    description: Basic-auth credential (prefix Basic, base64 x-oauth-basic:PAT) scoped to snackpackgames/ansible for github.com Git HTTPS clone/fetch/push
