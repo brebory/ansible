@@ -1,55 +1,37 @@
 #!/usr/bin/env bash
 # Sync locally recorded Wayfinder ticket resolutions to GitHub Issues on snackpackgames/ansible.
-# Run once locally with full gh auth whenever cloud GitHub App permissions block comments/edits/closes.
+# Safe to re-run: only comments/closes issues that are still open, then idempotently updates Map bodies.
 set -euo pipefail
 
 REPO="snackpackgames/ansible"
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-echo "==> Syncing resolution for #7 ([Grilling] Combat turn order model, action economy, and squad size)..."
-gh api -X POST "repos/$REPO/issues/7/comments" \
-  -F body="@$ROOT_DIR/documentation/wayfinder/resolutions/0007-combat-turn-order-action-economy-squad-size.md" >/dev/null
-gh api -X PATCH "repos/$REPO/issues/7" -f state=closed -f state_reason=completed >/dev/null
+sync_ticket() {
+  local issue_num="$1"
+  local label="$2"
+  local doc_path="$3"
 
-echo "==> Updating Map #6 (Turn-Based Squad Combat System) Decisions-so-far and Not-yet-specified..."
-MAP6_BODY=$(cat <<'EOF'
-## Destination
+  local state
+  state="$(gh api "repos/$REPO/issues/$issue_num" --jq .state)"
+  if [[ "$state" == "closed" ]]; then
+    echo "==> Ticket #$issue_num ($label) is already closed on GitHub; skipping."
+    return
+  fi
 
-**Type:** `afk-implementation`
+  echo "==> Syncing resolution for #$issue_num ($label)..."
+  gh api -X POST "repos/$REPO/issues/$issue_num/comments" \
+    -F body="@$doc_path" >/dev/null
+  gh api -X PATCH "repos/$REPO/issues/$issue_num" -f state=closed -f state_reason=completed >/dev/null
+}
 
-Turn-based squad-vs-squad line-up combat is fully specified and ready to implement in both the Rust simulation core and Godot 4 client, featuring PlayStation-era Final Fantasy cinematic camera choreography, deterministic turn resolution (Upkeep → Validation → Triggers → Execution → EndTurn), drifter battle classes, and server-validated battle outcomes.
+sync_ticket 3 "[Research] Godot 4 Compatibility renderer WebGL2 export & nakama-godot WebSocket auth on browser and mobile" \
+  "$ROOT_DIR/documentation/wayfinder/resolutions/0003-godot4-webgl2-nakama-websocket-auth.md"
 
-## Notes
+sync_ticket 7 "[Grilling] Combat turn order model, action economy, and squad size" \
+  "$ROOT_DIR/documentation/wayfinder/resolutions/0007-combat-turn-order-action-economy-squad-size.md"
 
-- Terminal artifact: `plan(s) in documentation/plans/ + ready-for-agent issue(s)`
-- Deliverables are produced only by `/wayfinder-handoff`. This line is orientation, not a *Plan, don't do* override — do not write the plan, the ADR, or the system doc from a `/wayfinder <map>` session.
-- Domain: turn-based combat simulation (Rust core), Godot 3D battle staging & cinematic camera rig, enemy AI.
-
-## Decisions so far
-
-<!-- the index — one line per closed ticket: enough to judge relevance, then zoom the link for the detail the ticket holds -->
-
-- [[Grilling] Combat turn order model, action economy, and squad size](https://github.com/snackpackgames/ansible/issues/7) — Dynamic FFX-style CTB Action-Value timeline with variable per-skill recovery weights & live preview; shared 5-chamber Cylinder AP (starts at 3, basics +1, skills spend 1–2); 3+1 Drifter Squad vs. 1–8 enemies (per-enemy cooldowns/intent cycles); bounded FIFO trigger queue (max depth 2) in the 7-stage Turn Pipeline.
-
-## Not yet specified
-
-- Staggered multi-row arena staging and touch target-selection ergonomics for large 5–8 enemy swarms on mobile screens
-- Boss encounters, multi-phase enemies, and environmental hazards tied to specific star-map POI types
-- Consumable battle items, ammo/reload economy, and synergy combo attacks between paired drifters
-- Combat pacing/speed-up toggle (1x / 2x / skip animations) for mobile sessions
-
-## Out of scope
-
-- Real-time action combat or free-roaming grid movement (combat uses cinematic line-up staging)
-- Synchronous PvP arena battles (multiplayer focus is async shared squads)
-EOF
-)
-gh api -X PATCH "repos/$REPO/issues/6" -f body="$MAP6_BODY" >/dev/null
-
-echo "==> Syncing resolution for #3 ([Research] Godot 4 Compatibility renderer WebGL2 export & nakama-godot WebSocket auth on browser and mobile)..."
-gh api -X POST "repos/$REPO/issues/3/comments" \
-  -F body="@$ROOT_DIR/documentation/wayfinder/resolutions/0003-godot4-webgl2-nakama-websocket-auth.md" >/dev/null
-gh api -X PATCH "repos/$REPO/issues/3" -f state=closed -f state_reason=completed >/dev/null
+sync_ticket 8 "[Grilling] Drifter battle classes, skill kits, and status/trigger taxonomy" \
+  "$ROOT_DIR/documentation/wayfinder/resolutions/0008-drifter-battle-classes-skills-statuses-triggers.md"
 
 echo "==> Updating Map #1 Decisions-so-far with #3..."
 MAP1_TMP="$(mktemp)"
@@ -67,4 +49,22 @@ PY
 gh api -X PATCH "repos/$REPO/issues/1" -F body="@$MAP1_TMP" >/dev/null
 rm -f "$MAP1_TMP"
 
-echo "Done! Synced resolutions (#3, #7) and updated Maps #1 & #6 on GitHub."
+echo "==> Updating Map #6 Decisions-so-far with #8 (preserving existing entries such as #7 and #9)..."
+MAP6_TMP="$(mktemp)"
+gh api "repos/$REPO/issues/6" --jq '.body' > "$MAP6_TMP"
+python3 - "$MAP6_TMP" <<'PY'
+import sys
+p = sys.argv[1]
+text = open(p).read()
+needle = "https://github.com/snackpackgames/ansible/issues/8"
+entry = "- [[Grilling] Drifter battle classes, skill kits, and status/trigger taxonomy](https://github.com/snackpackgames/ansible/issues/8) — 5 launch Battle Classes (`Gunslinger`, `Vanguard`, `Shaman`, `Bounty Hunter`, `Demolitionist`) split from `OutpostRole`; core menu (`Attack`/`Skills`/`Guard`/`Item`/`Flee`) + swappable 3-of-6 skill loadout & 1→3-of-6 passives tree (no player cooldowns); 4-stat scaling (`grit`/`aim`/`tech`/`speed`) with bounded Hit/Evasion RNG & 75/100/125% CTB recovery tiers; 11 statuses (`Burn`/`Shock` stack 3x; buffs/stances expire start-of-next-turn; debuffs expire end-of-turn) + numeric Holo-Shield; 6 reactive trigger hooks (max 1 proc/passive/action, depth-2 FIFO); 5 enemy target modes (`Single`/`Splash`/`Row`/`All`/`Ricochet`); 4th borrowed Guest is player-controlled (`4/5` starting Cylinder AP); data-driven `SkillDef`/`StatusInstance`/`BattleEvent` schema."
+if needle not in text:
+    anchor = "## Not yet specified"
+    assert anchor in text, "Not yet specified heading not found in Map #6"
+    text = text.replace(anchor, entry + "\n\n" + anchor, 1)
+    open(p, "w").write(text)
+PY
+gh api -X PATCH "repos/$REPO/issues/6" -F body="@$MAP6_TMP" >/dev/null
+rm -f "$MAP6_TMP"
+
+echo "Done! Synced resolutions (#3, #7, #8) and updated Maps #1 & #6 on GitHub."
