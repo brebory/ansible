@@ -10,7 +10,7 @@ All major feature areas of Ansible are charted as Wayfinder Maps on GitHub Issue
 | :--- | :--- | :--- |
 | [[Research] Nakama Go + Rust WASM (wazero/extism) runtime ABI and dev workflow](https://github.com/snackpackgames/ansible/issues/2) (`#2`) | `wayfinder:research` | **Resolved** ([0002 resolution](resolutions/0002-nakama-go-rust-wasm-abi.md)) |
 | [[Research] Godot 4 Compatibility renderer WebGL2 export & nakama-godot WebSocket auth on browser and mobile](https://github.com/snackpackgames/ansible/issues/3) (`#3`) | `wayfinder:research` | **Resolved** ([0003 resolution](resolutions/0003-godot4-webgl2-nakama-websocket-auth.md)) |
-| [[Grilling] Authoritative vs. optimistic client-server boundaries for offline-tolerant mobile play](https://github.com/snackpackgames/ansible/issues/4) (`#4`) | `wayfinder:grilling` | **Frontier (unblocked)** |
+| [[Grilling] Authoritative vs. optimistic client-server boundaries for offline-tolerant mobile play](https://github.com/snackpackgames/ansible/issues/4) (`#4`) | `wayfinder:grilling` | **Resolved** ([0004 resolution](resolutions/0004-authoritative-vs-optimistic-client-server-boundaries.md)) |
 | [[Task] Establish automated test suite (Rust cargo test, Godot GUT) and godot-mcp-runtime + ffmpeg playtest capture workflow](https://github.com/snackpackgames/ansible/issues/5) (`#5`) | `wayfinder:task` | **Resolved** ([PR #38](https://github.com/snackpackgames/ansible/pull/38), [playtesting guide](../playtesting.md)) |
 
 ## [Map: Turn-Based Squad Combat System (PS1-Era Cinematic Line-Up)](https://github.com/snackpackgames/ansible/issues/6) (`#6`)

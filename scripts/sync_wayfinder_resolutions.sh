@@ -27,13 +27,16 @@ sync_ticket() {
 sync_ticket 3 "[Research] Godot 4 Compatibility renderer WebGL2 export & nakama-godot WebSocket auth on browser and mobile" \
   "$ROOT_DIR/documentation/wayfinder/resolutions/0003-godot4-webgl2-nakama-websocket-auth.md"
 
+sync_ticket 4 "[Grilling] Authoritative vs. optimistic client-server boundaries for offline-tolerant mobile play" \
+  "$ROOT_DIR/documentation/wayfinder/resolutions/0004-authoritative-vs-optimistic-client-server-boundaries.md"
+
 sync_ticket 7 "[Grilling] Combat turn order model, action economy, and squad size" \
   "$ROOT_DIR/documentation/wayfinder/resolutions/0007-combat-turn-order-action-economy-squad-size.md"
 
 sync_ticket 8 "[Grilling] Drifter battle classes, skill kits, and status/trigger taxonomy" \
   "$ROOT_DIR/documentation/wayfinder/resolutions/0008-drifter-battle-classes-skills-statuses-triggers.md"
 
-echo "==> Updating Map #1 Decisions-so-far with #3..."
+echo "==> Updating Map #1 Decisions-so-far with #3 and #4..."
 MAP1_TMP="$(mktemp)"
 gh api "repos/$REPO/issues/1" --jq '.body' > "$MAP1_TMP"
 python3 - "$MAP1_TMP" <<'PY'
@@ -41,10 +44,18 @@ import sys
 p = sys.argv[1]
 text = open(p).read()
 marker = "<!-- the index — one line per closed ticket: enough to judge relevance, then zoom the link for the detail the ticket holds -->"
-entry = "- [[Research] Godot 4 Compatibility renderer WebGL2 export & nakama-godot WebSocket auth on browser and mobile](https://github.com/snackpackgames/ansible/issues/3) — Confirmed `gl_compatibility` + single-threaded Web export (`thread_support=false`, WebAudio `Sample` mode w/ pre-baked FX & gesture unlock), dual VRAM `.pck` duplication guardrails (vertex-color/WebP + Brotli), Compatibility lighting/shader limits, pure-GDScript `heroiclabs/nakama-godot` with stateless HTTPS `client.rpc_async` for turn RPCs + `NakamaSocket` (`wss://`) for push events, UUID device auth (never `OS.get_unique_id()`), email/social linking for Safari 7-day ITP eviction, and 2-token `NakamaSession.new(token, refresh_token)` restore + resume backoff (`documentation/wayfinder/resolutions/0003-godot4-webgl2-nakama-websocket-auth.md`)."
-if entry not in text:
-    assert marker in text, "Decisions-so-far marker not found in Map #1"
-    open(p, "w").write(text.replace(marker, marker + "\n\n" + entry, 1))
+entries = [
+    "- [[Research] Godot 4 Compatibility renderer WebGL2 export & nakama-godot WebSocket auth on browser and mobile](https://github.com/snackpackgames/ansible/issues/3) — Confirmed `gl_compatibility` + single-threaded Web export (`thread_support=false`, WebAudio `Sample` mode w/ pre-baked FX & gesture unlock), dual VRAM `.pck` duplication guardrails (vertex-color/WebP + Brotli), Compatibility lighting/shader limits, pure-GDScript `heroiclabs/nakama-godot` with stateless HTTPS `client.rpc_async` for turn RPCs + `NakamaSocket` (`wss://`) for push events, UUID device auth (never `OS.get_unique_id()`), email/social linking for Safari 7-day ITP eviction, and 2-token `NakamaSession.new(token, refresh_token)` restore + resume backoff (`documentation/wayfinder/resolutions/0003-godot4-webgl2-nakama-websocket-auth.md`).",
+    "- [[Grilling] Authoritative vs. optimistic client-server boundaries for offline-tolerant mobile play](https://github.com/snackpackgames/ansible/issues/4) — Checkpoint-synced Battles via unified `ansible_battle_commit` (0 ms local play from server-issued `battle_seed` + local Action Log crash save + full Rust `sim-core` replay at battle end); forfeit on matching-`sim_version` mismatch, safe `version_mismatch` checkpoint reset on patch rollouts, server-wins Nakama conditional writes on cross-device conflicts; all non-battle mutations strictly server-authoritative with read-only offline browsing; sandboxed non-syncing Offline Demo mode for unauthenticated launch (`documentation/wayfinder/resolutions/0004-authoritative-vs-optimistic-client-server-boundaries.md`).",
+]
+changed = False
+for entry in entries:
+    if entry not in text:
+        assert marker in text, "Decisions-so-far marker not found in Map #1"
+        text = text.replace(marker, marker + "\n\n" + entry, 1)
+        changed = True
+if changed:
+    open(p, "w").write(text)
 PY
 gh api -X PATCH "repos/$REPO/issues/1" -F body="@$MAP1_TMP" >/dev/null
 rm -f "$MAP1_TMP"
@@ -67,4 +78,4 @@ PY
 gh api -X PATCH "repos/$REPO/issues/6" -F body="@$MAP6_TMP" >/dev/null
 rm -f "$MAP6_TMP"
 
-echo "Done! Synced resolutions (#3, #7, #8) and updated Maps #1 & #6 on GitHub."
+echo "Done! Synced resolutions (#3, #4, #7, #8) and updated Maps #1 & #6 on GitHub."
