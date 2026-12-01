@@ -5,9 +5,9 @@ metadata:
   name: implement
   description: Implement the oldest unblocked ready-for-agent issue and open a PR
 
-# Paused until the first Wayfinder map is handed off with ready-for-agent issues.
-# Flip to `true` and merge to master to activate nightly implementation runs.
-enabled: false
+# Active: runs nightly at 10:00 UTC (2:00 AM PST / 3:00 AM PDT) via GitHub Actions.
+# Picks the oldest unblocked, unassigned ready-for-agent issue and opens a PR.
+enabled: true
 schedule: "0 2 * * *"
 environment: default
 
