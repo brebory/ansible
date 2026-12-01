@@ -9,25 +9,35 @@ on:
     branches: [master]
     paths:
       - ".agent-factory/**"
+      - ".github/workflows/agent-factory.yml"
+  schedule:
+    # 01:00 PST (09:00 UTC) -> nightly wayfinding
+    - cron: "0 9 * * *"
+    # 02:00 PST (10:00 UTC) -> nightly implement (skips cleanly while enabled: false)
+    - cron: "0 10 * * *"
   workflow_dispatch:
     inputs:
       command:
         description: "Command to execute"
         type: choice
-        default: plan
-        options: [validate, plan, apply, status, run, doctor]
+        default: exec
+        options: [validate, exec, doctor, delete-triggers, status]
       automation:
-        description: "Automation name (only when command=run)"
+        description: "Automation name (required when command=exec)"
         type: string
         required: false
-      prune:
-        description: "Delete orphaned triggers owned by this factory"
+        default: wayfinding
+      respect_enabled:
+        description: "Skip cleanly when automation has enabled: false"
         type: boolean
         default: false
 
 permissions:
   contents: read
-  pull-requests: write
+
+concurrency:
+  group: agent-factory-${{ github.event_name }}-${{ github.event.schedule || github.ref }}
+  cancel-in-progress: false
 
 jobs:
   validate:
@@ -38,38 +48,43 @@ jobs:
         with:
           command: validate
 
-  plan:
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+  scheduled-wayfinding:
+    if: github.event_name == 'schedule' && github.event.schedule == '0 9 * * *'
     needs: validate
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: snackpackgames/agent-factory@main
         with:
-          command: plan
-          comment_pr: "true"
+          command: exec
+          automation: wayfinding
+          respect_enabled: "true"
           gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
 
-  apply:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+  scheduled-implement:
+    if: github.event_name == 'schedule' && github.event.schedule == '0 10 * * *'
     needs: validate
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: snackpackgames/agent-factory@main
         with:
-          command: apply
+          command: exec
+          automation: implement
+          respect_enabled: "true"
           gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
 
   manual:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: snackpackgames/agent-factory@main
         with:
           command: ${{ inputs.command }}
           automation: ${{ inputs.automation }}
-          prune: ${{ inputs.prune }}
-          comment_pr: "false"
+          respect_enabled: ${{ inputs.respect_enabled }}
           gemini_api_key: ${{ secrets.GEMINI_API_KEY }}

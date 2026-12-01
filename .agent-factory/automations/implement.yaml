@@ -14,7 +14,7 @@ environment: default
 runtime:
   model: gemini-3.8-flash
   max_total_tokens: 500000
-  execution_timeout_seconds: 600
+  execution_timeout_seconds: 1800
 
 prompt:
   template: home://prompts/implement-routine.template.md
